@@ -2,8 +2,18 @@ import { useMemo, useState } from 'react';
 import { useQuery } from '@tanstack/react-query';
 
 import { searchQueries } from '@/api/github';
+import { Avatar, AvatarFallback, AvatarImage } from '@/components/ui/avatar';
 import { Button } from '@/components/ui/button';
 import { Input } from '@/components/ui/input';
+import {
+  Item,
+  ItemActions,
+  ItemContent,
+  ItemDescription,
+  ItemGroup,
+  ItemMedia,
+  ItemTitle
+} from '@/components/ui/item';
 import useDebounce from '@/hooks/useDebounce';
 import { usePagination } from '@/hooks/usePagination';
 
@@ -31,7 +41,7 @@ export default function SearchPage() {
   }, [page, totalPages]);
 
   return (
-    <div>
+    <div className="space-y-4">
       <div>
         <Input
           value={query}
@@ -39,6 +49,29 @@ export default function SearchPage() {
           placeholder="Search repositories"
         />
       </div>
+      <ItemGroup className="space-y-2">
+        {!isLoading &&
+          data?.items?.map((repo) => (
+            <Item variant="outline" key={repo.id}>
+              <ItemMedia>
+                <Avatar className="size-10">
+                  <AvatarImage src={repo.owner.avatar_url} alt={repo.owner.login} />
+                  <AvatarFallback>{repo.owner.login.slice(0, 2).toUpperCase()}</AvatarFallback>
+                </Avatar>
+              </ItemMedia>
+              <ItemContent>
+                <ItemTitle>
+                  <a href={repo.html_url} target="_blank" rel="noreferrer">
+                    {repo.full_name}
+                  </a>
+                </ItemTitle>
+                <ItemDescription>{repo.description}</ItemDescription>
+              </ItemContent>
+              <ItemActions>⭐ {repo.stargazers_count.toLocaleString()}</ItemActions>
+            </Item>
+          ))}
+      </ItemGroup>
+
       <div className="flex items-center gap-2">
         <Button variant="ghost" onClick={() => setPage(1)} disabled={page === 1}>
           First
