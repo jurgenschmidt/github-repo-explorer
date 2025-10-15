@@ -1,29 +1,77 @@
-import { useState } from 'react';
+import { useMemo, useState } from 'react';
 import { useQuery } from '@tanstack/react-query';
 
 import { searchQueries } from '@/api/github';
+import { Button } from '@/components/ui/button';
 import { Input } from '@/components/ui/input';
 import useDebounce from '@/hooks/useDebounce';
+import { usePagination } from '@/hooks/usePagination';
 
 export default function SearchPage() {
   const [query, setQuery] = useState('');
   const debouncedQuery = useDebounce(query, 400);
+  const { page, setPage, pageSize } = usePagination({
+    pageSize: 10,
+    query: debouncedQuery
+  });
 
   const { data, isLoading } = useQuery(
-    searchQueries.repositoriesList({ q: debouncedQuery, page: 1, per_page: 10 })
+    searchQueries.repositoriesList({ q: debouncedQuery, page, per_page: pageSize })
   );
+
+  const totalCount = data?.total_count ?? 0;
+  const totalPages = Math.max(1, Math.ceil(totalCount / pageSize));
+  const pages = useMemo(() => {
+    const pagesToShow = 5;
+    const start = Math.max(1, page - Math.floor(pagesToShow / 2));
+    return Array.from(
+      { length: Math.min(pagesToShow, totalPages - start + 1) },
+      (_, i) => start + i
+    );
+  }, [page, totalPages]);
 
   return (
     <div>
       <div>
         <Input
           value={query}
-          onChange={(e) => setQuery((e.target as HTMLInputElement).value)}
+          onChange={(e) => setQuery(e.target.value)}
           placeholder="Search repositories"
         />
       </div>
-      <div>{!isLoading && data?.items?.map((repo) => <div>{repo.full_name}</div>)}</div>
-      <div>Pagination</div>
+      <div className="flex items-center gap-2">
+        <Button variant="ghost" onClick={() => setPage(1)} disabled={page === 1}>
+          First
+        </Button>
+        <Button
+          variant="ghost"
+          onClick={() => setPage((p) => Math.max(1, p - 1))}
+          disabled={page === 1}
+        >
+          Prev
+        </Button>
+
+        {pages.map((p) => (
+          <Button key={p} variant={p === page ? 'default' : 'ghost'} onClick={() => setPage(p)}>
+            {p}
+          </Button>
+        ))}
+
+        <Button
+          variant="ghost"
+          onClick={() => setPage((p) => Math.min(totalPages, p + 1))}
+          disabled={page === totalPages}
+        >
+          Next
+        </Button>
+        <Button variant="ghost" onClick={() => setPage(totalPages)} disabled={page === totalPages}>
+          Last
+        </Button>
+
+        <div className="text-muted-foreground ml-4 text-sm">
+          Page {page} / {totalPages}
+        </div>
+      </div>
     </div>
   );
 }
